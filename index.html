@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Расписание школы Конаева</title>
+    <style>
+        body { font-family: 'Segoe UI', Arial, sans-serif; background-color: #f4f6f9; margin: 20px; color: #333; }
+        .container { max-width: 900px; margin: 0 auto; background: white; padding: 25px; border-radius: 10px; box-shadow: 0 4px 10px rgba(0,0,0,0.08); }
+        h1 { color: #2c3e50; text-align: center; margin-bottom: 5px; }
+        .school-info { text-align: center; color: #7f8c8d; margin-bottom: 25px; font-size: 14px; }
+        .btn-box { text-align: center; margin-bottom: 30px; }
+        .btn { background-color: #27ae60; color: white; border: none; padding: 12px 30px; font-size: 16px; border-radius: 5px; cursor: pointer; font-weight: bold; transition: 0.3s; }
+        .btn:hover { background-color: #219150; }
+        h2 { color: #2c3e50; border-bottom: 2px solid #27ae60; padding-bottom: 5px; margin-top: 30px; }
+        table { width: 100%; border-collapse: collapse; margin-top: 15px; background: #fff; box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
+        th, td { border: 1px solid #ddd; padding: 10px; text-align: center; }
+        th { background-color: #34495e; color: white; }
+        tr:nth-child(even) { background-color: #f9f9f9; }
+        .subject-информатика { background-color: #e8f4fd !important; font-weight: bold; color: #2980b9; }
+        .subject-физкультура { background-color: #e8f8f5 !important; font-weight: bold; color: #117a65; }
+        .subject-труды { background-color: #fef9e7 !important; font-weight: bold; color: #b7950b; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Генератор расписания уроков</h1>
+    <div class="school-info">
+        Школа Конаева | Кабинеты: Информатика (2), Спортзалы (2), Труды (1)
+    </div>
+
+    <div class="btn-box">
+        <button class="btn" onclick="generateSchedule()">🚀 Сформировать расписание</button>
+    </div>
+
+    <div id="tables-container" style="display: none;">
+        <h2>Первая смена (1 - 5 уроки)</h2>
+        <table id="shift1-table"><thead><tr><th>День</th><th>Урок</th><th>5А</th><th>5Б</th><th>11А</th></tr></thead><tbody></tbody></table>
+
+        <h2>Вторая смена (6 - 10 уроки)</h2>
+        <table id="shift2-table"><thead><tr><th>День</th><th>Урок</th><th>6А</th><th>6Б</th><th>7А</th></tr></thead><tbody></tbody></table>
+    </div>
+</div>
+
+<script>
+// Исходные данные (Учебный план)
+const curriculum = {
+    "5А": ["Информатика", "Информатика", "Физкультура", "Физкультура", "Труды", "Труды", "Математика", "Математика", "Математика", "История"],
+    "5Б": ["Информатика", "Информатика", "Физкультура", "Физкультура", "Труды", "Труды", "Математика", "Математика", "Математика", "История"],
+    "11А": ["Информатика", "Физкультура", "Физкультура", "Математика", "Математика", "Математика", "История", "История", "История"],
+    "6А": ["Информатика", "Информатика", "Физкультура", "Физкультура", "Труды", "Труды", "Математика", "Математика", "История"],
+    "6Б": ["Информатика", "Информатика", "Физкультура", "Физкультура", "Труды", "Труды", "Математика", "Математика", "История"],
+    "7А": ["Информатика", "Информатика", "Физкультура", "Физкультура", "Труды", "Математика", "Математика", "История", "История"]
+};
+
+const days = ["Пн", "Вт", "Ср", "Чт", "Пт"];
+const shift1Classes = ["5А", "5Б", "11А"];
+const shift2Classes = ["6А", "6Б", "7А"];
+
+function generateSchedule() {
+    // Копируем учебный план, чтобы не портить оригинал
+    let pool = JSON.parse(JSON.stringify(curriculum));
+    let schedule = {};
+
+    // Инициализируем пустое расписание
+    days.forEach(d => {
+        schedule[d] = {};
+        for(let l=1; l<=10; l++) {
+            schedule[d][l] = {};
+        }
+    });
+
+    // Простой жадный алгоритм распределения с проверкой ваших лимитов
+    days.forEach(d => {
+        for(let l=1; l<=10; l++) {
+            let activeClasses = (l <= 5) ? shift1Classes : shift2Classes;
+            
+            // Счетчики кабинетов на текущий урок
+            let infoCount = 0;
+            let sportCount = 0;
+            let trudCount = 0;
+
+            activeClasses.forEach(c => {
+                if (pool[c].length === 0) {
+                    schedule[d][l][c] = "-";
+                    return;
+                }
+
+                // Ищем подходящий предмет для класса, который не нарушает лимиты кабинетов школы Конаева
+                let foundIndex = pool[c].findIndex(subj => {
+                    if (subj === "Информатика" && infoCount >= 2) return false;
+                    if (subj === "Физкультура" && sportCount >= 2) return false;
+                    if (subj === "Труды" && trudCount >= 1) return false;
+                    return true;
+                });
+
+                if (foundIndex !== -1) {
+                    let chosenSubj = pool[c].splice(foundIndex, 1)[0];
+                    schedule[d][l][c] = chosenSubj;
+
+                    // Увеличиваем счетчик занятых кабинетов
+                    if (chosenSubj === "Информатика") infoCount++;
+                    if (chosenSubj === "Физкультура") sportCount++;
+                    if (chosenSubj === "Труды") trudCount++;
+                } else {
+                    schedule[d][l][c] = "-";
+                }
+            });
+        }
+    });
+
+    renderTables(schedule);
+}
+
+function renderTables(schedule) {
+    const s1Body = document.querySelector("#shift1-table tbody");
+    const s2Body = document.querySelector("#shift2-table tbody");
+    s1Body.innerHTML = "";
+    s2Body.innerHTML = "";
+
+    days.forEach(d => {
+        // Первая смена (1-5 уроки)
+        for(let l=1; l<=5; l++) {
+            let row = `<tr><td>${l===1 ? d : ''}</td><td>${l}</td>
+                       <td class="subject-${schedule[d][l]["5А"].toLowerCase()}">${schedule[d][l]["5А"]}</td>
+                       <td class="subject-${schedule[d][l]["5Б"].toLowerCase()}">${schedule[d][l]["5Б"]}</td>
+                       <td class="subject-${schedule[d][l]["11А"].toLowerCase()}">${schedule[d][l]["11А"]}</td></tr>`;
+            s1Body.innerHTML += row;
+        }
+        // Вторая смена (6-10 уроки)
+        for(let l=6; l<=10; l++) {
+            let row = `<tr><td>${l===6 ? d : ''}</td><td>${l}</td>
+                       <td class="subject-${schedule[d][l]["6А"].toLowerCase()}">${schedule[d][l]["6А"]}</td>
+                       <td class="subject-${schedule[d][l]["6Б"].toLowerCase()}">${schedule[d][l]["6Б"]}</td>
+                       <td class="subject-${schedule[d][l]["7А"].toLowerCase()}">${schedule[d][l]["7А"]}</td></tr>`;
+            s2Body.innerHTML += row;
+        }
+    });
+
+    document.getElementById("tables-container").style.display = "block";
+}
+</script>
+</body>
+</html>
